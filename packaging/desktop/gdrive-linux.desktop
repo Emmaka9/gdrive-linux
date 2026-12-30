@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Google Drive for Linux
+GenericName=Cloud Storage Manager
+Comment=Mount and manage Google Drive with on-demand streaming
+Exec=/usr/bin/gdrive-linux-gui
+Icon=gdrive-linux
+Terminal=false
+Categories=Network;FileManager;Utility;
+StartupNotify=true
+Keywords=Google Drive;rclone;cloud;sync;mount;

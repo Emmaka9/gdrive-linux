@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gdrive-linux"
+version = "1.0.0"
+description = "Linux virtual filesystem mount, guided OAuth setup wizard, and GTK4 control panel for Google Drive via rclone"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+dependencies = []
+
+[project.scripts]
+gdrive-linux = "gdrive_linux.cli:main"
+gdrive-linux-mount = "gdrive_linux.mount_runner:main"
+gdrive-linux-gui = "gdrive_linux.app:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
