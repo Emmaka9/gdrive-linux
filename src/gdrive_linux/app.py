@@ -26,6 +26,7 @@ from gdrive_linux.backend import (
     install_web_app_shortcut,
     launch_oauth_flow,
     mount_drive,
+    normalize_rclone_duration,
     run_system_checks,
     set_autostart,
     sync_nautilus_bookmark,
@@ -37,7 +38,7 @@ from gdrive_linux.backend import (
 from gdrive_linux.config import AppConfig, load_config, save_config
 
 CACHE_SIZE_OPTIONS = ["5G", "10G", "25G", "50G", "100G"]
-CACHE_AGE_OPTIONS = ["1h", "24h", "7d", "30d"]
+CACHE_AGE_OPTIONS = ["1h", "24h", "168h", "720h"]
 
 
 def run_async(work: Callable[[], object], on_done: Callable[[object], None]) -> None:
@@ -391,10 +392,10 @@ class GDriveWindow(Adw.ApplicationWindow):
             self.cfg.vfs_cache_max_size,
         )
         self.wiz_cache_age = make_combo_row(
-            "Cache Retention Age",
-            "How long unused cached files remain locally",
+            "Max Local Cache Retention",
+            "How long unused cached files remain locally (168h = 7 days, 720h = 30 days)",
             CACHE_AGE_OPTIONS,
-            self.cfg.vfs_cache_max_age,
+            normalize_rclone_duration(self.cfg.vfs_cache_max_age),
         )
         self.wiz_autostart = Adw.SwitchRow(
             title="Auto-mount on login",

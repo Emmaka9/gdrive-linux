@@ -18,6 +18,7 @@ from gdrive_linux.backend import (  # noqa: E402
     get_cache_stats,
     get_remote_info,
     install_web_app_shortcut,
+    normalize_rclone_duration,
     render_systemd_unit,
     sync_nautilus_bookmark,
     validate_oauth_client,
@@ -89,11 +90,19 @@ class TestGDriveLinux(unittest.TestCase):
         self.assertEqual(new.scope, "drive")
 
     def test_mount_command_and_systemd_unit(self) -> None:
-        cfg = AppConfig(remote_name="gdrive-linux", mount_point=str(self.root / "GoogleDrive"))
+        self.assertEqual(normalize_rclone_duration("7d"), "168h")
+        self.assertEqual(normalize_rclone_duration("30d"), "720h")
+        self.assertEqual(normalize_rclone_duration("24h"), "24h")
+        cfg = AppConfig(
+            remote_name="gdrive-linux",
+            mount_point=str(self.root / "GoogleDrive"),
+            vfs_cache_max_age="7d",
+        )
         cmd = build_mount_command(cfg)
         self.assertEqual(cmd[:3], ["rclone", "mount", "gdrive-linux:"])
         self.assertIn("--vfs-cache-mode", cmd)
         self.assertIn("full", cmd)
+        self.assertIn("168h", cmd)
         unit = render_systemd_unit(cfg)
         self.assertIn("Description=Google Drive Virtual Filesystem", unit)
         self.assertIn("ExecStart=", unit)

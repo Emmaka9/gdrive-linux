@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "gdrive-linux"
-version = "1.0.0"
+version = "1.0.1"
 description = "Linux virtual filesystem mount, guided OAuth setup wizard, and GTK4 control panel for Google Drive via rclone"
 readme = "README.md"
 requires-python = ">=3.10"

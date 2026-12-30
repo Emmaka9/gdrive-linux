@@ -69,7 +69,7 @@ Creates `~/.local/share/applications/gdrive-linux-web.desktop` opening `https://
 | `mount_point` | `"~/GoogleDrive"` | Local directory where Drive is mounted |
 | `vfs_cache_mode` | `"full"` | `rclone` VFS cache mode (`full` recommended for POSIX app compatibility) |
 | `vfs_cache_max_size` | `"10G"` | Upper cap on cached local file data (`5G`, `10G`, `25G`, `50G`, `100G`, etc.) |
-| `vfs_cache_max_age` | `"24h"` | Max idle age before cached objects are evicted (`1h`, `24h`, `7d`, `30d`) |
+| `vfs_cache_max_age` | `"24h"` | Max idle age before cached objects are evicted (`1h`, `24h`, `168h`, `720h`; `rclone` uses `h`/`m`/`s`) |
 | `dir_cache_time` | `"5m"` | How long directory listings are cached before re-checking |
 | `poll_interval` | `"1m"` | Interval for Drive change-notification polling |
 | `drive_export_formats` | `"desktop,docx,xlsx,pptx"` | Preferred export/shortcut formats for Google Docs/Sheets/Slides |

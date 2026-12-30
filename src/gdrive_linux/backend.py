@@ -114,6 +114,15 @@ def validate_oauth_client(client_id: str, client_secret: str) -> tuple[str, str]
     return cid, csec
 
 
+def normalize_rclone_duration(value: str) -> str:
+    """Convert day-suffixed durations (e.g. '7d') to hours ('168h') for rclone 1.60+."""
+    cleaned = value.strip()
+    match = re.fullmatch(r"(\d+)d", cleaned, flags=re.IGNORECASE)
+    if match:
+        return f"{int(match.group(1)) * 24}h"
+    return cleaned
+
+
 def list_rclone_remotes() -> list[str]:
     """Return configured rclone remote names (without trailing colons)."""
     if not shutil.which("rclone"):
@@ -298,11 +307,11 @@ def build_mount_command(cfg: AppConfig) -> list[str]:
         "--vfs-cache-max-size",
         cfg.vfs_cache_max_size,
         "--vfs-cache-max-age",
-        cfg.vfs_cache_max_age,
+        normalize_rclone_duration(cfg.vfs_cache_max_age),
         "--dir-cache-time",
-        cfg.dir_cache_time,
+        normalize_rclone_duration(cfg.dir_cache_time),
         "--poll-interval",
-        cfg.poll_interval,
+        normalize_rclone_duration(cfg.poll_interval),
         "--drive-export-formats",
         cfg.drive_export_formats,
     ]

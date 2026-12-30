@@ -41,13 +41,13 @@ cd gdrive-linux
 ./install.sh
 ```
 
-`install.sh` builds `dist/gdrive-linux_1.0.0_all.deb` and installs it via `sudo apt-get install -y`, automatically installing any missing system dependencies (`rclone`, `fuse3`, GTK 4, Libadwaita).
+`install.sh` builds `dist/gdrive-linux_1.0.1_all.deb` and installs it via `sudo apt-get install -y`, automatically installing any missing system dependencies (`rclone`, `fuse3`, GTK 4, Libadwaita).
 
 ### Option B: Build `.deb` Only
 
 ```bash
 ./scripts/build-deb.sh
-sudo apt install ./dist/gdrive-linux_1.0.0_all.deb
+sudo apt install ./dist/gdrive-linux_1.0.1_all.deb
 ```
 
 ### Launch
