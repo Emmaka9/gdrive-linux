@@ -146,5 +146,35 @@ class TestGDriveLinux(unittest.TestCase):
         self.assertIn("https://drive.google.com", path.read_text(encoding="utf-8"))
 
 
+    def test_rc_and_cache_options_in_mount_and_unit(self) -> None:
+        sock = Path("/tmp/gdrive-test-rc.sock")
+        cfg = AppConfig(
+            remote_name="gdrive",
+            mount_point="/tmp/gdrive-test-drive",
+            vfs_cache_max_size="40G",
+            vfs_cache_min_free_space="20G",
+            vfs_cache_max_age="720h",
+            vfs_refresh=True,
+            rc_enabled=True,
+            rc_socket_path=str(sock),
+        )
+        cmd = build_mount_command(cfg)
+        self.assertIn("--vfs-cache-min-free-space", cmd)
+        self.assertIn("20G", cmd)
+        self.assertIn("--vfs-refresh", cmd)
+        self.assertIn("--rc", cmd)
+        self.assertIn(f"unix://{sock}", cmd)
+        unit = render_systemd_unit(cfg)
+        self.assertIn(f'ExecStartPre=-/bin/rm -f "{sock}"', unit)
+
+    def test_pin_paths_empty(self) -> None:
+        from gdrive_linux.backend import pin_paths
+
+        cfg = AppConfig(pinned_paths=[])
+        ok, msg = pin_paths(cfg)
+        self.assertTrue(ok)
+        self.assertIn("No pinned paths", msg)
+
+
 if __name__ == "__main__":
     unittest.main()

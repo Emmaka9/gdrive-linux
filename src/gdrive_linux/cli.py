@@ -7,6 +7,7 @@ import getpass
 import sys
 
 from gdrive_linux.backend import (
+    check_health,
     clear_cache,
     format_bytes,
     get_cache_stats,
@@ -17,6 +18,7 @@ from gdrive_linux.backend import (
     install_web_app_shortcut,
     launch_oauth_flow,
     mount_drive,
+    pin_paths,
     run_system_checks,
     set_autostart,
     sync_nautilus_bookmark,
@@ -130,6 +132,9 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("mount", help="Mount Google Drive via systemd user service")
     sub.add_parser("unmount", help="Unmount Google Drive")
     sub.add_parser("quota", help="Show Google Drive cloud storage quota")
+    sub.add_parser("health", help="Verify remote auth, mount, and RC responsiveness")
+    pin_p = sub.add_parser("pin", help="Warm/refresh pinned paths in the VFS cache")
+    pin_p.add_argument("paths", nargs="*", help="Relative paths to pin (defaults to config pinned_paths)")
     sub.add_parser("logs", help="Show systemd service logs")
     sub.add_parser("web-shortcut", help="Install Google Drive Chrome/Web App shortcut")
 
@@ -171,6 +176,14 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if ok else 1
     if cmd == "quota":
         ok, msg = get_drive_quota(cfg)
+        print(msg)
+        return 0 if ok else 1
+    if cmd == "health":
+        ok, msg = check_health(cfg)
+        print(msg)
+        return 0 if ok else 1
+    if cmd == "pin":
+        ok, msg = pin_paths(cfg, args.paths or None)
         print(msg)
         return 0 if ok else 1
     if cmd == "logs":

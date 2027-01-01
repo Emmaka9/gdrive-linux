@@ -23,6 +23,11 @@ def main() -> int:
     mount_point = cfg.expanded_mount_point()
     mount_point.mkdir(parents=True, exist_ok=True)
 
+    sock_path = cfg.resolved_rc_socket()
+    if sock_path is not None:
+        sock_path.parent.mkdir(parents=True, exist_ok=True)
+        sock_path.unlink(missing_ok=True)
+
     cmd = build_mount_command(cfg)
     os.execvp(cmd[0], cmd)
     return 0

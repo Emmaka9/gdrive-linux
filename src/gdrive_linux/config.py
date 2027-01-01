@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import os
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 
@@ -16,10 +16,15 @@ class AppConfig:
     mount_point: str = "~/GoogleDrive"
     vfs_cache_mode: str = "full"
     vfs_cache_max_size: str = "10G"
+    vfs_cache_min_free_space: str = ""
     vfs_cache_max_age: str = "24h"
     dir_cache_time: str = "5m"
     poll_interval: str = "1m"
     drive_export_formats: str = "desktop,docx,xlsx,pptx"
+    vfs_refresh: bool = False
+    rc_enabled: bool = True
+    rc_socket_path: str = ""
+    pinned_paths: list[str] = field(default_factory=list)
     autostart: bool = True
     nautilus_bookmark: bool = True
     setup_completed: bool = False
@@ -28,6 +33,17 @@ class AppConfig:
     def expanded_mount_point(self) -> Path:
         """Return the expanded absolute Path for the mount point."""
         return Path(os.path.expanduser(self.mount_point)).resolve()
+
+    def resolved_rc_socket(self) -> Path | None:
+        """Return the unix socket path for rclone --rc, or None if disabled."""
+        if not self.rc_enabled:
+            return None
+        if self.rc_socket_path.strip():
+            return Path(os.path.expanduser(self.rc_socket_path.strip()))
+        runtime_dir = os.environ.get("XDG_RUNTIME_DIR")
+        if runtime_dir:
+            return Path(runtime_dir) / "gdrive-linux-rc.sock"
+        return None
 
 
 def get_xdg_config_home() -> Path:

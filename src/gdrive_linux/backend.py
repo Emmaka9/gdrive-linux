@@ -297,7 +297,7 @@ def build_mount_command(cfg: AppConfig) -> list[str]:
     """Build the rclone mount argv list for the given configuration."""
     remote = validate_remote_name(cfg.remote_name)
     mount_point = cfg.expanded_mount_point()
-    return [
+    cmd = [
         "rclone",
         "mount",
         f"{remote}:",
@@ -315,6 +315,14 @@ def build_mount_command(cfg: AppConfig) -> list[str]:
         "--drive-export-formats",
         cfg.drive_export_formats,
     ]
+    if cfg.vfs_cache_min_free_space.strip():
+        cmd.extend(["--vfs-cache-min-free-space", cfg.vfs_cache_min_free_space.strip()])
+    if cfg.vfs_refresh:
+        cmd.append("--vfs-refresh")
+    sock_path = cfg.resolved_rc_socket()
+    if sock_path is not None:
+        cmd.extend(["--rc", "--rc-addr", f"unix://{sock_path}", "--rc-no-auth"])
+    return cmd
 
 
 def _mount_runner_exec() -> tuple[str, str]:
@@ -331,6 +339,8 @@ def render_systemd_unit(cfg: AppConfig) -> str:
     exec_start, env_line = _mount_runner_exec()
     mount_point = str(cfg.expanded_mount_point())
     fusermount = shutil.which("fusermount3") or shutil.which("fusermount") or "/usr/bin/fusermount3"
+    sock_path = cfg.resolved_rc_socket()
+    sock_cleanup = f'ExecStartPre=-/bin/rm -f "{sock_path}"\n' if sock_path is not None else ""
     return (
         "[Unit]\n"
         "Description=Google Drive Virtual Filesystem (gdrive-linux)\n"
@@ -340,6 +350,7 @@ def render_systemd_unit(cfg: AppConfig) -> str:
         "Type=simple\n"
         f"{env_line}"
         f"ExecStartPre=/bin/mkdir -p \"{mount_point}\"\n"
+        f"{sock_cleanup}"
         f"ExecStart={exec_start}\n"
         f"ExecStopPost=-{fusermount} -uz \"{mount_point}\"\n"
         "Restart=on-failure\n"
@@ -607,3 +618,74 @@ def install_web_app_shortcut() -> Path:
         encoding="utf-8",
     )
     return desktop_path
+
+
+def check_health(cfg: AppConfig) -> tuple[bool, str]:
+    """Verify remote auth, active mount, and optional RC responsiveness."""
+    status = get_mount_status(cfg)
+    if not status.remote_ready:
+        return False, f"Remote '{cfg.remote_name}' is not configured or missing token."
+    if not status.mounted:
+        return False, f"Mount point '{status.mount_point}' is not active."
+
+    remote = validate_remote_name(cfg.remote_name)
+    about = subprocess.run(
+        ["rclone", "about", f"{remote}:", "--json"],
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=15,
+    )
+    if about.returncode != 0:
+        err = (about.stderr or about.stdout or "rclone about failed").strip()
+        return False, f"Auth/API check failed: {err}"
+
+    sock_path = cfg.resolved_rc_socket()
+    if sock_path is not None and sock_path.exists():
+        rc = subprocess.run(
+            ["rclone", "rc", "--url", f"unix://{sock_path}", "core/pid"],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=10,
+        )
+        if rc.returncode != 0:
+            err = (rc.stderr or rc.stdout or "rc check failed").strip()
+            return False, f"RC socket unresponsive: {err}"
+
+    return True, f"Healthy: '{remote}:' mounted at {status.mount_point}"
+
+
+def pin_paths(cfg: AppConfig, paths: list[str] | None = None) -> tuple[bool, str]:
+    """Warm/refresh pinned paths in the VFS cache."""
+    targets = paths if paths is not None else cfg.pinned_paths
+    if not targets:
+        return True, "No pinned paths configured."
+
+    status = get_mount_status(cfg)
+    if not status.mounted:
+        return False, f"Mount point '{status.mount_point}' is not active."
+
+    sock_path = cfg.resolved_rc_socket()
+    if sock_path is not None and sock_path.exists():
+        for rel in targets:
+            clean = rel.strip().lstrip("/")
+            args = ["rclone", "rc", "--url", f"unix://{sock_path}", "vfs/refresh", "recursive=true"]
+            if clean:
+                args.append(f"dir={clean}")
+            res = subprocess.run(args, capture_output=True, text=True, check=False, timeout=60)
+            if res.returncode != 0:
+                err = (res.stderr or res.stdout or "vfs/refresh failed").strip()
+                return False, f"Failed to pin '{rel}': {err}"
+        return True, f"Refreshed {len(targets)} pinned path(s) via RC."
+
+    mount_root = cfg.expanded_mount_point()
+    for rel in targets:
+        target = mount_root / rel.strip().lstrip("/")
+        if target.is_dir():
+            list(target.rglob("*"))
+        elif target.is_file():
+            with target.open("rb") as fh:
+                while fh.read(1024 * 1024):
+                    pass
+    return True, f"Warmed {len(targets)} pinned path(s) from mount."
