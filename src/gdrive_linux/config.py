@@ -22,7 +22,7 @@ class AppConfig:
     poll_interval: str = "1m"
     drive_export_formats: str = "desktop,docx,xlsx,pptx"
     vfs_refresh: bool = False
-    rc_enabled: bool = True
+    rc_enabled: bool = False
     rc_socket_path: str = ""
     pinned_paths: list[str] = field(default_factory=list)
     autostart: bool = True

@@ -622,9 +622,10 @@ def install_web_app_shortcut() -> Path:
 
 def check_health(cfg: AppConfig) -> tuple[bool, str]:
     """Verify remote auth, active mount, and optional RC responsiveness."""
-    status = get_mount_status(cfg)
-    if not status.remote_ready:
+    info = get_remote_info(cfg.remote_name)
+    if not info.exists or not info.has_token:
         return False, f"Remote '{cfg.remote_name}' is not configured or missing token."
+    status = get_mount_status(cfg)
     if not status.mounted:
         return False, f"Mount point '{status.mount_point}' is not active."
 
